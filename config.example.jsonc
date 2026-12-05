@@ -19,8 +19,9 @@
   // Last-played times are stored in the state file.
   "cooldown_seconds": 0,
 
-  // After the first sound in a burst finishes, more than this many items
-  // enqueued inside burst_window_seconds collapse into one extra default sound.
+  // The first threshold-1 items in the window each play their own sound.
+  // From the threshold-th item, the rest collapse into one play of that item's sound.
+  // The default sound is used only when that item already fell through to default.
   "burst_threshold": 3,
   "burst_window_seconds": 5,
 
