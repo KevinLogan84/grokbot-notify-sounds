@@ -754,9 +754,13 @@ class InstallTests(unittest.TestCase):
             self.assertTrue(shim.is_file())
             self.assertIn("exec ", shim.read_text(encoding="utf-8"))
             self.assertIn("grokbot_notify_sounds.py", shim.read_text(encoding="utf-8"))
-            self.assertEqual(json.loads(config.read_text(encoding="utf-8"))["mode"], "notify")
+            installed = json.loads(config.read_text(encoding="utf-8"))
+            self.assertEqual(installed["mode"], "notify")
+            self.assertIn("_comment", installed)
             self.assertFalse(plist.exists())
             self.assertFalse((home / "launchctl.log").exists())
+            installed["custom_note"] = "keep me"
+            config.write_text(json.dumps(installed, indent=2) + "\n", encoding="utf-8")
 
             watch = subprocess.run(
                 ["bash", str(ROOT / "install.sh"), "--mode", "watch"],
@@ -768,7 +772,11 @@ class InstallTests(unittest.TestCase):
             self.assertEqual(watch.returncode, 0, watch.stderr)
             self.assertTrue(plist.is_file())
             self.assertIn("bootstrap", (home / "launchctl.log").read_text(encoding="utf-8"))
-            self.assertEqual(json.loads(config.read_text(encoding="utf-8"))["mode"], "watch")
+            rewritten = json.loads(config.read_text(encoding="utf-8"))
+            self.assertEqual(rewritten["mode"], "watch")
+            self.assertEqual(rewritten["custom_note"], "keep me")
+            self.assertIn("_comment", rewritten)
+            self.assertEqual(list(config.parent.glob(".config.json.*.tmp")), [])
             self.assertIn("Full Disk Access", watch.stdout)
 
             removed = subprocess.run(
