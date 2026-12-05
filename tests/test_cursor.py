@@ -7,9 +7,9 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime
 from pathlib import Path
-import tempfile
 
 import grokbot_notify_sounds as gns
+from tests import sandbox
 from tests.helpers import (
     BUNDLE,
     config_with,
@@ -50,7 +50,7 @@ class PlistTests(unittest.TestCase):
 
 class CursorTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = sandbox.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         root = Path(self.tmp.name)
         self.db = root / "db"
@@ -233,7 +233,7 @@ class CursorTests(unittest.TestCase):
 
 class CliTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = sandbox.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.log_path = self.root / "cli.log"

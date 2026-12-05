@@ -81,6 +81,38 @@ def reap_children(grace: float = 3.0) -> None:
     CHILD_PIDS.write_text("", encoding="utf-8")
 
 
+class TemporaryDirectory:
+    """Temp directory that reaps detached workers before it is removed.
+
+    A drain worker still writing state made cleanup fail (58fafe7). Swallowing
+    that with ignore_cleanup_errors hid the leak and was copied across the suite
+    (02ace6b). Construct this instead of tempfile.TemporaryDirectory.
+    """
+
+    def __init__(self, *args, **kwargs):
+        if kwargs.get("ignore_cleanup_errors"):
+            raise RuntimeError(
+                "ignore_cleanup_errors hides a detached worker that still has the temp directory open. "
+                "tests.sandbox.TemporaryDirectory reaps those workers before removal (58fafe7, 02ace6b)."
+            )
+        kwargs.pop("ignore_cleanup_errors", None)
+        self._inner = tempfile.TemporaryDirectory(*args, **kwargs)
+
+    @property
+    def name(self) -> str:
+        return self._inner.name
+
+    def cleanup(self) -> None:
+        reap_children()
+        self._inner.cleanup()
+
+    def __enter__(self) -> str:
+        return self._inner.__enter__()
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        self.cleanup()
+
+
 def _cleanup() -> None:
     reap_children(grace=0.5)
     shutil.rmtree(_ROOT, ignore_errors=True)

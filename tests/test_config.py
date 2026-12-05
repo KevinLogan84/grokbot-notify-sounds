@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 import grokbot_notify_sounds as gns
+from tests import sandbox
 from tests.helpers import config_with
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -164,12 +165,10 @@ class ConfigTests(unittest.TestCase):
             self._reload_case()
 
     def _reload_case(self):
-        import tempfile
-
         handler = ListHandler()
         gns.LOG.addHandler(handler)
         try:
-            with tempfile.TemporaryDirectory() as tmp:
+            with sandbox.TemporaryDirectory() as tmp:
                 path = Path(tmp) / "config.json"
                 path.write_text(
                     json.dumps(
@@ -220,12 +219,10 @@ class ConfigTests(unittest.TestCase):
             gns.LOG.removeHandler(handler)
 
     def test_first_invalid_config_uses_builtin_defaults(self):
-        import tempfile
-
         handler = ListHandler()
         gns.LOG.addHandler(handler)
         try:
-            with tempfile.TemporaryDirectory() as tmp:
+            with sandbox.TemporaryDirectory() as tmp:
                 path = Path(tmp) / "config.json"
                 path.write_text("{", encoding="utf-8")
                 source = gns.ConfigSource(path)

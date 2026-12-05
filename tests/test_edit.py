@@ -1,12 +1,12 @@
 import io
 import json
 import sqlite3
+import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
-import tempfile
-import unittest
 
 import grokbot_notify_sounds as gns
+from tests import sandbox
 
 
 def document(rules=None, **extra):
@@ -27,7 +27,7 @@ def document(rules=None, **extra):
 
 class EditTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = sandbox.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.path = Path(self.tmp.name) / "config.json"
         self.log_path = Path(self.tmp.name) / "agent.log"
