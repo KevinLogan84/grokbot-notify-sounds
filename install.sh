@@ -54,17 +54,17 @@ if [[ ! -f "${CONFIG_DIR}/config.json" ]]; then
   cp "${ROOT}/config.default.json" "${CONFIG_DIR}/config.json"
 fi
 
-"${PY}" - "${CONFIG_DIR}/config.json" "${MODE}" <<'PY'
-import json
+"${PY}" - "${CONFIG_DIR}/config.json" "${MODE}" "${ROOT}/grokbot_notify_sounds.py" <<'PY'
+import importlib.util
 import sys
 
-path, mode = sys.argv[1], sys.argv[2]
-with open(path, encoding="utf-8") as handle:
-    data = json.load(handle)
+path, mode, script = sys.argv[1], sys.argv[2], sys.argv[3]
+spec = importlib.util.spec_from_file_location("grokbot_notify_sounds", script)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+data = module.load_raw_document(path)
 data["mode"] = mode
-text = json.dumps(data, indent=2) + "\n"
-with open(path, "w", encoding="utf-8") as handle:
-    handle.write(text)
+module.write_config_atomic(path, data)
 PY
 
 cat > "${SHIM}" <<EOF
