@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import grokbot_notify_sounds as gns
+from tests import sandbox
 from tests.helpers import config_with
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -174,9 +175,7 @@ class CooldownTests(unittest.TestCase):
 
 class ValidateTests(unittest.TestCase):
     def test_unknown_builtin_and_missing_custom_file(self):
-        import tempfile
-
-        with tempfile.TemporaryDirectory() as tmp:
+        with sandbox.TemporaryDirectory() as tmp:
             sounds = Path(tmp) / "sounds"
             sounds.mkdir()
             (sounds / "Tink.aiff").write_bytes(b"")
@@ -220,10 +219,8 @@ class ValidateTests(unittest.TestCase):
             self.assertTrue(any("missing custom sound file" in error for error in errors))
 
     def test_shipped_example_validates_against_a_temp_sound_dir(self):
-        import tempfile
-
         text = (ROOT / "config.example.jsonc").read_text(encoding="utf-8")
-        with tempfile.TemporaryDirectory() as tmp:
+        with sandbox.TemporaryDirectory() as tmp:
             sounds = Path(tmp)
             for name in ("Tink", "Hero", "Sosumi", "Glass"):
                 (sounds / f"{name}.aiff").write_bytes(b"")

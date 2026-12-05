@@ -3,10 +3,11 @@
 import os
 import stat
 import subprocess
-import tempfile
 import time
 import unittest
 from pathlib import Path
+
+from tests import sandbox
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -40,7 +41,7 @@ exit 0
 
 class InstallRetryTests(unittest.TestCase):
     def _run(self, mode):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = sandbox.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
         home = root / "home"

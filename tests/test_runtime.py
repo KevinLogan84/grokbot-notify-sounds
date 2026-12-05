@@ -12,7 +12,6 @@ import time
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime
 from pathlib import Path
-import tempfile
 import unittest
 
 import grokbot_notify_sounds as gns
@@ -40,7 +39,7 @@ def glass_item(name, at, say=False):
 
 class QueueTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = sandbox.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.lock = Path(self.tmp.name) / "state" / "playback.lock"
         self.state = Path(self.tmp.name) / "state" / "state.json"
@@ -259,12 +258,11 @@ class VoiceAndSoundTests(unittest.TestCase):
         self.assertEqual(outcome.commands[1], ["say", "-v", "Samantha", "Hi Helper Title Body"])
 
     def test_play_rejects_missing_sounds_and_returns_player_status(self):
-        sounds = Path(self.tmp.name) / "sounds" if False else Path(tempfile.mkdtemp())
-        self.addCleanup(lambda: __import__("shutil").rmtree(sounds, ignore_errors=True))
-        sounds.mkdir(exist_ok=True)
+        sounds = Path(self.tmp.name) / "sounds"
+        sounds.mkdir()
         (sounds / "Tink.aiff").write_bytes(b"")
         gns.set_sounds_dir(sounds)
-        missing = Path(self.tmp.name) / "missing.wav" if False else sounds.parent / "missing.wav"
+        missing = Path(self.tmp.name) / "missing.wav"
         code, _out, err = self._main(["--play", "Nope", "--state", str(sounds.parent / "state.json")])
         self.assertEqual(code, 2)
         self.assertIn("unknown built-in sound", err)
@@ -289,7 +287,7 @@ class VoiceAndSoundTests(unittest.TestCase):
         self.assertIn("playback failed", err)
 
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = sandbox.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.config = Path(self.tmp.name) / "config.json"
         self.config.write_text(
@@ -308,7 +306,7 @@ class VoiceAndSoundTests(unittest.TestCase):
 
 class EditSurfaceTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = sandbox.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.config = self.root / "config.json"
@@ -489,7 +487,7 @@ class EditSurfaceTests(unittest.TestCase):
 
 class NotifyTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = sandbox.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.config = self.root / "config.json"
@@ -719,7 +717,7 @@ class InstallTests(unittest.TestCase):
     def test_install_modes_and_uninstall_shim(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("## Bot line\n\n" + BOT_LINE + "\n", readme)
-        with tempfile.TemporaryDirectory() as tmp:
+        with sandbox.TemporaryDirectory() as tmp:
             home = Path(tmp) / "home"
             stub = Path(tmp) / "stub"
             home.mkdir()
@@ -794,7 +792,7 @@ class InstallTests(unittest.TestCase):
 
 class ModeTests(unittest.TestCase):
     def test_set_mode_without_launchctl(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with sandbox.TemporaryDirectory() as tmp:
             root = Path(tmp)
             config = root / "config.json"
             config.write_text("{}\n", encoding="utf-8")
@@ -837,7 +835,7 @@ def _quiet_window(now):
 
 class VoiceMatchTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = sandbox.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.config = self.root / "config.json"
@@ -956,7 +954,7 @@ class VoiceMatchTests(unittest.TestCase):
 
 class NotifyBotSetTests(unittest.TestCase):
     def test_middle_dot_and_status(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with sandbox.TemporaryDirectory() as tmp:
             root = Path(tmp)
             config = root / "config.json"
             state = root / "state.json"
@@ -1000,7 +998,7 @@ class NotifyBotSetTests(unittest.TestCase):
 
 class QuietTestTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = sandbox.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.config = self.root / "config.json"
@@ -1099,9 +1097,8 @@ class NotifyParentTests(unittest.TestCase):
         self.assertIn("--bot", err.getvalue())
 
     def _home(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = sandbox.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.addCleanup(sandbox.reap_children)  # runs first: workers exit before rmtree
         home = Path(tmp.name)
         config = home / "config.json"
         state = home / "state" / "state.json"
@@ -1184,9 +1181,8 @@ class NotifyParentTests(unittest.TestCase):
 
 class BurstProcessTests(unittest.TestCase):
     def test_six_processes_collapse_from_the_third_rule(self):
-        tmp_dir = tempfile.TemporaryDirectory()
+        tmp_dir = sandbox.TemporaryDirectory()
         self.addCleanup(tmp_dir.cleanup)
-        self.addCleanup(sandbox.reap_children)  # runs first: the drain worker exits before rmtree
         with contextlib.nullcontext(tmp_dir.name) as tmp:
             home = Path(tmp)
             config = home / "config.json"
@@ -1284,7 +1280,7 @@ class BurstProcessTests(unittest.TestCase):
 
         handler = Grab()
         gns.LOG.addHandler(handler)
-        tmp = tempfile.TemporaryDirectory()
+        tmp = sandbox.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         lock = Path(tmp.name) / "playback.lock"
         config = config_with([], burst_threshold=3, burst_window_seconds=5, queue_max=20)
@@ -1348,9 +1344,8 @@ class DedupeProcessTests(unittest.TestCase):
         self.assertEqual(gns.dedupe_window_seconds(disabled), 0.0)
 
     def _layout(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = sandbox.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.addCleanup(sandbox.reap_children)  # runs first: workers exit before rmtree
         home = Path(tmp.name)
         config = home / "config.json"
         state = home / "state" / "state.json"
@@ -1484,7 +1479,7 @@ class SandboxTests(unittest.TestCase):
         self.assertEqual(gns.player_tool("launchctl"), "launchctl")
 
     def test_play_commands_runs_the_fake(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = sandbox.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         log = Path(tmp.name) / "played"
         os.environ["PLAY_LOG"] = str(log)
@@ -1493,9 +1488,8 @@ class SandboxTests(unittest.TestCase):
         self.assertEqual(log.read_text(encoding="utf-8").strip(), "/System/Library/Sounds/Tink.aiff")
 
     def test_spawned_workers_are_recorded_and_reaped(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = sandbox.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.addCleanup(sandbox.reap_children)
         config = Path(tmp.name) / "config.json"
         config.write_text(json.dumps({"default": {"sound": "Tink", "volume": 40, "say": False}, "rules": []}))
         state = Path(tmp.name) / "state" / "state.json"
@@ -1505,3 +1499,14 @@ class SandboxTests(unittest.TestCase):
         self.assertIn(str(pid), recorded)
         sandbox.reap_children()
         self.assertFalse(sandbox._alive(pid))
+
+    def test_temporary_directory_cleanup_reaps_recorded_children(self):
+        self.addCleanup(sandbox.reap_children)
+        proc = subprocess.Popen(["sleep", "30"], start_new_session=True)
+        gns._record_child_pid(proc.pid)
+        tmp = sandbox.TemporaryDirectory()
+        self.assertTrue(sandbox._alive(proc.pid))
+        tmp.cleanup()
+        self.assertFalse(sandbox._alive(proc.pid))
+        proc.poll()
+        self.assertFalse(Path(tmp.name).exists())
